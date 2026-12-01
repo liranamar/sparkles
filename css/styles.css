@@ -240,22 +240,34 @@ h1, h2, h3 { margin: 0; font: inherit; }
   scale: 1 0;
   animation: pole-rise .8s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) forwards;
 }
-.home .vane {
+.home .vane { opacity: 0; }
+/* burst: blue takes over, then the line comes in and the small sparks pop over the k */
+.home__blue { opacity: 0; }
+.home__title text {
+  font-family: var(--font-display);
+  font-size: 80px;
+  letter-spacing: 4px;
+  fill: var(--lime);
+}
+.home__title { opacity: 0; }
+.home__scene.is-burst .home__title { animation: title-in .9s cubic-bezier(.22, 1, .36, 1) .15s forwards; }
+.home__title { transform-box: fill-box; transform-origin: 50% 50%; }
+.home .spark {
   transform-box: fill-box;
-  /* hub: on the pole (--ox), where the & stroke crosses the + bar */
-  transform-origin: var(--ox, 50%) 43%;
+  transform-origin: 50% 50%;
   opacity: 0;
-  scale: .2;
-  animation:
-    vane-appear 1.2s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) forwards,
-    vane-turn var(--turn, 14s) linear var(--d, 0s) infinite;
+  scale: 0;
+}
+.home__scene.is-burst .spark { animation: spark-pop .7s cubic-bezier(.34, 1.56, .64, 1) var(--d, .6s) forwards; }
+@keyframes title-in { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes spark-pop {
+  from { opacity: 0; scale: 0; rotate: -120deg; }
+  to   { opacity: 1; scale: 1; rotate: 0deg; }
 }
 @keyframes hill-draw { to { stroke-dashoffset: 0; } }
 @keyframes pole-rise { to { scale: 1 1; } }
-@keyframes vane-appear { to { opacity: 1; scale: 1; } }
-@keyframes vane-turn { from { rotate: 0deg; } to { rotate: 360deg; } }
 @media (prefers-reduced-motion: reduce) {
-  .home .hill, .home .pole, .home .vane { animation: none; stroke-dashoffset: 0; scale: none; opacity: 1; }
+  .home .hill, .home .pole, .home .vane, .home__title, .home .spark { animation: none !important; stroke-dashoffset: 0; scale: none; opacity: 1; }
 }
 
 /* ==========================================================================
