@@ -252,7 +252,8 @@ h1, h2, h3 { margin: 0; font: inherit; }
 .home__title { opacity: 0; }
 /* a breath of pure blue, then the line grows into the screen */
 .home__scene.is-burst .home__title { animation: title-grow 1.6s cubic-bezier(.16, 1, .3, 1) .8s forwards; }
-.home__title { transform-box: fill-box; transform-origin: 50% 50%; }
+/* grow from the middle of the line (Figma home2: centred at x 960, text box 501–579) */
+.home__title { transform-box: view-box; transform-origin: 960px 547px; }
 .home .spark {
   transform-box: fill-box;
   transform-origin: 50% 50%;
