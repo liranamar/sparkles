@@ -56,8 +56,6 @@
     // acceleration: interpolate speed on a log scale so every moment feels like
     // the same "push" — slow → fast with no step in between
     const ramp = smoother(clamp01((t - SPEED_UP) / (TOP - SPEED_UP)));
-    // a touch of blur sells the speed; it clears again as the big vane bursts
-    const blur = 3 * ramp * (1 - clamp01((t - BREAK) / 0.4));
     const b = clamp01((t - BREAK) / (BURST - BREAK)); // break-off / burst progress
     const lift = easeOut(clamp01((t - (BREAK - 0.35)) / 0.5)); // little hop off the pole
 
@@ -86,7 +84,6 @@
       }
 
       v.el.style.opacity = opacity;
-      v.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
       v.el.setAttribute(
         "transform",
         `translate(${v.hx + dx} ${v.hy + dy}) rotate(${v.angle}) scale(${scale}) translate(${-v.hx} ${-v.hy})`
