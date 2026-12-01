@@ -32,13 +32,16 @@
 
   // Timeline (seconds from load)
   const APPEAR = 1.0;   // fade/grow in on the pole
-  const SPEED_UP = 4.6; // start accelerating
+  const SPEED_UP = 4.4; // start accelerating (eases in, no jolt)
+  const TOP = 6.6;      // full speed
   const BREAK = 6.3;    // vanes leave the poles
   const BURST = 7.0;    // screen is fully blue
+  const MAX_SPEED = 1100; // deg/s — kept under ~20°/frame so it never strobes backwards
 
   const clamp01 = (x) => Math.min(1, Math.max(0, x));
   const easeOut = (x) => 1 - Math.pow(1 - x, 3);
   const easeIn = (x) => x * x * x;
+  const smoother = (x) => x * x * x * (x * (x * 6 - 15) + 10); // 0→1 with flat ends
 
   let t = 0;
   let last = null;
@@ -50,16 +53,19 @@
     t += dt;
     last = now;
 
-    // how much faster than the resting windmill speed
-    const a = clamp01((t - SPEED_UP) / (BREAK - SPEED_UP));
-    const boost = 1 + 70 * a * a * a + (t > BREAK ? 70 + 200 * (t - BREAK) : 0);
+    // acceleration: interpolate speed on a log scale so every moment feels like
+    // the same "push" — slow → fast with no step in between
+    const ramp = smoother(clamp01((t - SPEED_UP) / (TOP - SPEED_UP)));
+    // a touch of blur sells the speed; it clears again as the big vane bursts
+    const blur = 3 * ramp * (1 - clamp01((t - BREAK) / 0.4));
     const b = clamp01((t - BREAK) / (BURST - BREAK)); // break-off / burst progress
     const lift = easeOut(clamp01((t - (BREAK - 0.35)) / 0.5)); // little hop off the pole
 
     for (const v of vanes) {
       const local = t - v.delay;
       if (local <= 0) continue;
-      v.angle = (v.angle + v.speed * boost * Math.min(dt, local)) % 360;
+      const speed = v.speed * Math.pow(MAX_SPEED / v.speed, ramp);
+      v.angle = (v.angle + speed * Math.min(dt, local)) % 360;
 
       const show = easeOut(clamp01(local / APPEAR));
       let scale = 0.2 + 0.8 * show;
@@ -80,6 +86,7 @@
       }
 
       v.el.style.opacity = opacity;
+      v.el.style.filter = blur > 0.05 ? `blur(${blur.toFixed(2)}px)` : "";
       v.el.setAttribute(
         "transform",
         `translate(${v.hx + dx} ${v.hy + dy}) rotate(${v.angle}) scale(${scale}) translate(${-v.hx} ${-v.hy})`
