@@ -195,6 +195,7 @@ h1, h2, h3 { margin: 0; font: inherit; }
 /* ==========================================================================
    HOME
    ========================================================================== */
+.page-home { background: var(--lime); }
 .home {
   position: relative;
   display: block;
@@ -202,38 +203,15 @@ h1, h2, h3 { margin: 0; font: inherit; }
   height: 100svh;
   min-height: 480px;
   overflow: hidden;
-  background: #d9d9d9;
-  /* cover scale factor of the 1920×1080 composition */
-  --k: max(calc(100vw / 1920), calc(100svh / 1080));
-}
-.home__layer {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(1920 * var(--k));
-  height: calc(1080 * var(--k));
-  max-width: none;
-  transform: translate(-50%, -50%);
-}
-.home__stripe {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: calc(224 * var(--k));
-  transform: translateX(-50%);
   background: var(--lime);
 }
-.home__mark {
+.home__scene {
   position: absolute;
-  left: calc(50% - 6.5 * var(--k));
-  top: calc(50% - 540 * var(--k) + 61 * var(--k));
-  width: calc(133 * var(--k));
-  height: calc(125 * var(--k));
-  transform: translateX(-50%);
-  transition: transform .4s ease;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.home:hover .home__mark { transform: translateX(-50%) rotate(-12deg) scale(1.06); }
 .home__hint {
   position: absolute;
   left: 50%;
@@ -246,6 +224,38 @@ h1, h2, h3 { margin: 0; font: inherit; }
   transition: opacity .3s ease;
 }
 .home:hover .home__hint, .home:focus-visible .home__hint { opacity: 1; }
+
+/* Intro: hills draw themselves, poles rise, vanes spin in.
+   Each element sets its own start time with --d. */
+.home .hill {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+  animation: hill-draw 1.6s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards;
+}
+.home .hill--rev { stroke-dashoffset: -1; }
+.home .pole {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  scale: 1 0;
+  animation: pole-rise .7s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) forwards;
+}
+.home .vane {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  scale: 0;
+  animation: vane-spin 1.4s cubic-bezier(.16, 1, .3, 1) var(--d, 0s) forwards;
+}
+@keyframes hill-draw { to { stroke-dashoffset: 0; } }
+@keyframes pole-rise { to { scale: 1 1; } }
+@keyframes vane-spin {
+  0%   { opacity: 0; scale: 0; rotate: -540deg; }
+  15%  { opacity: 1; }
+  100% { opacity: 1; scale: 1; rotate: 0deg; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .home .hill, .home .pole, .home .vane { animation: none; stroke-dashoffset: 0; scale: none; opacity: 1; }
+}
 
 /* ==========================================================================
    ABOUT
