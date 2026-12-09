@@ -154,6 +154,7 @@
   const BOARD_IN = 2.0, BOARD_DUR = 0.7;
   const WATER_IN = 2.2, WATER_DUR = 0.9;
   const WALK_IN = 2.6, WALK_DUR = 2.6;
+  const PAUSE = 0.9;     // hesitation at the end of the board
   const DIVE_DUR = 0.85;
   const SCROLL_AT = 0.5; // after the splash
   const STEP = 0.38;     // seconds per step
@@ -178,8 +179,14 @@
 
       // walk: little hops, rocking from foot to foot
       const wt = t2 - WALK_IN;
-      const diveStart = WALK_DUR;
-      if (wt > 0 && wt <= diveStart) {
+      const diveStart = WALK_DUR + PAUSE;
+      if (wt > WALK_DUR && wt <= diveStart) {
+        // at the edge: a peek over, a moment of doubt, a little crouch… and go
+        const p = (wt - WALK_DUR) / PAUSE;
+        const peek = 14 * Math.sin(Math.PI * clamp01(p / 0.55));
+        const crouch = 8 * smoother(clamp01((p - 0.7) / 0.3));
+        placeDiver(WALK_TO, FEET + crouch, UPRIGHT + peek, 1);
+      } else if (wt > 0 && wt <= WALK_DUR) {
         const p = wt / WALK_DUR;
         const x = WALK_FROM + (WALK_TO - WALK_FROM) * p;
         const phase = (wt / STEP) * Math.PI;
