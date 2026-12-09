@@ -274,7 +274,7 @@ h1, h2, h3 { margin: 0; font: inherit; }
 .home-work {
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--lime);
+  background: #fff; /* matches the water the diver lands in */
   display: flex;
   align-items: center;
   justify-content: center;

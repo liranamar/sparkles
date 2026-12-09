@@ -153,10 +153,10 @@
   // (title grows in at .45s and the sparks pop by ~2.5s — that part is CSS)
   const BOARD_IN = 2.0, BOARD_DUR = 0.7;
   const WATER_IN = 2.2, WATER_DUR = 0.9;
-  const WALK_IN = 2.6, WALK_DUR = 1.5;
+  const WALK_IN = 2.6, WALK_DUR = 2.6;
   const DIVE_DUR = 0.85;
   const SCROLL_AT = 0.5; // after the splash
-  const STEP = 0.25;     // seconds per step
+  const STEP = 0.38;     // seconds per step
 
   // don't yank the page if the visitor already scrolled or touched it
   let userMoved = false;
