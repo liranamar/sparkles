@@ -31,11 +31,11 @@
   }
 
   // Timeline (seconds from load)
-  const APPEAR = 1.0;   // fade/grow in on the pole
-  const SPEED_UP = 4.4; // start accelerating (eases in, no jolt)
-  const TOP = 6.6;      // full speed
-  const BREAK = 6.3;    // vanes leave the poles
-  const BURST = 7.0;    // screen is fully blue
+  const APPEAR = 0.6;   // fade/grow in on the pole
+  const SPEED_UP = 1.9; // start accelerating (eases in, no jolt)
+  const TOP = 3.6;      // full speed
+  const BREAK = 3.3;    // vanes leave the poles
+  const BURST = 3.9;    // screen is fully blue
   const MAX_SPEED = 1100; // deg/s — kept under ~20°/frame so it never strobes backwards
 
   const clamp01 = (x) => Math.min(1, Math.max(0, x));

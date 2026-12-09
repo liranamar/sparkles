@@ -231,14 +231,14 @@ h1, h2, h3 { margin: 0; font: inherit; }
 .home .hill {
   stroke-dasharray: 1 1;
   stroke-dashoffset: 1;
-  animation: hill-draw 1.4s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards;
+  animation: hill-draw 1.1s cubic-bezier(.65, 0, .35, 1) var(--d, 0s) forwards;
 }
 .home .hill--rev { stroke-dashoffset: -1; }
 .home .pole {
   transform-box: fill-box;
   transform-origin: 50% 100%;
   scale: 1 0;
-  animation: pole-rise .8s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) forwards;
+  animation: pole-rise .6s cubic-bezier(.22, 1, .36, 1) var(--d, 0s) forwards;
 }
 .home .vane { opacity: 0; }
 /* burst: blue takes over, then the line comes in and the small sparks pop over the k */
@@ -251,7 +251,7 @@ h1, h2, h3 { margin: 0; font: inherit; }
 }
 .home__title { opacity: 0; }
 /* a breath of pure blue, then the line grows into the screen */
-.home__scene.is-burst .home__title { animation: title-grow 1.6s cubic-bezier(.16, 1, .3, 1) .8s forwards; }
+.home__scene.is-burst .home__title { animation: title-grow 1.2s cubic-bezier(.16, 1, .3, 1) .45s forwards; }
 /* grow from the middle of the line (Figma home2: centred at x 960, text box 501–579) */
 .home__title { transform-box: view-box; transform-origin: 960px 547px; }
 .home .spark {
