@@ -27,6 +27,7 @@
   const board = scene.querySelector(".home__board");
   const water = scene.querySelector(".home__water");
   const diver = scene.querySelector(".home__diver");
+  const stander = scene.querySelector(".home__stander");
   const work = document.getElementById("work");
 
   const finish = () => {
@@ -57,11 +58,15 @@
     water.setAttribute("d", d + " L1920 1080 Z");
   }
 
-  // ---- diver: walks the board upright, then flips into the Figma dive pose ----
-  const UPRIGHT = -130;           // rotate the dive pose so the head is up
-  const FEET = 1015 - 56;         // centre height when standing on the board's top line
-  const WALK_FROM = -90, WALK_TO = 640;
-  const ENTRY = { x: 1005, y: 1135 }; // under the surface, past the Figma pose (946, 958)
+  // ---- diver: walks the board in the standing pose, then dives in the jump pose ----
+  const BOARD_TOP = 1014.7;           // top line of the board
+  const WALK_FROM = -60, WALK_TO = 615; // feet x; Figma stands her at 584, the board ends at 691
+  const ENTRY = { x: 1005, y: 1135 }; // under the surface, past the Figma dive pose (946, 958)
+  function placeStander(x, lift, rot, opacity) {
+    // pivot on the feet, so leaning looks like leaning
+    stander.setAttribute("transform", `translate(${x.toFixed(1)} ${(BOARD_TOP - lift).toFixed(1)}) rotate(${rot.toFixed(1)})`);
+    stander.setAttribute("opacity", opacity);
+  }
   function placeDiver(x, y, rot, opacity) {
     diver.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})`);
     diver.setAttribute("opacity", opacity);
@@ -72,7 +77,7 @@
     finish();
     board.setAttribute("transform", "translate(0 0)");
     drawWater(1, 0);
-    placeDiver(946, 958, 0, 1); // as drawn in Figma
+    placeStander(584 + 38, 0, 0, 1); // standing on the board, as in Figma
     return;
   }
 
@@ -177,28 +182,29 @@
       // water rises and keeps moving
       drawWater(easeOut(clamp01((t2 - WATER_IN) / WATER_DUR)), t2);
 
-      // walk: little hops, rocking from foot to foot
+      // walk: bouncy little steps, rocking from foot to foot
       const wt = t2 - WALK_IN;
       const diveStart = WALK_DUR + PAUSE;
-      if (wt > WALK_DUR && wt <= diveStart) {
-        // at the edge: a peek over, a moment of doubt, a little crouch… and go
-        const p = (wt - WALK_DUR) / PAUSE;
-        const peek = 14 * Math.sin(Math.PI * clamp01(p / 0.55));
-        const crouch = 8 * smoother(clamp01((p - 0.7) / 0.3));
-        placeDiver(WALK_TO, FEET + crouch, UPRIGHT + peek, 1);
-      } else if (wt > 0 && wt <= WALK_DUR) {
+      if (wt > 0 && wt <= WALK_DUR) {
         const p = wt / WALK_DUR;
         const x = WALK_FROM + (WALK_TO - WALK_FROM) * p;
         const phase = (wt / STEP) * Math.PI;
-        const hop = Math.abs(Math.sin(phase)) * 10;
-        placeDiver(x, FEET - hop, UPRIGHT + 7 * Math.sin(phase), 1);
+        placeStander(x, Math.abs(Math.sin(phase)) * 9, 4 * Math.sin(phase), 1);
+      } else if (wt > WALK_DUR && wt <= diveStart) {
+        // at the edge: a peek over, a moment of doubt, a little crouch… and go
+        const p = (wt - WALK_DUR) / PAUSE;
+        const peek = 12 * Math.sin(Math.PI * clamp01(p / 0.55));
+        const crouch = -6 * smoother(clamp01((p - 0.7) / 0.3));
+        placeStander(WALK_TO, crouch, peek, 1);
       } else if (wt > diveStart) {
-        // header: spring up off the end of the board, flip forward, go in head first
+        // header: spring up off the end of the board, tip forward, go in head first
         const u = clamp01((wt - diveStart) / DIVE_DUR);
-        const x = WALK_TO + (ENTRY.x - WALK_TO) * u;
-        const y = FEET + (ENTRY.y - FEET) * (u * u) - 190 * 4 * u * (1 - u) * (1 - u * 0.4);
-        const turn = smoother(clamp01(u * 1.15));
-        placeDiver(x, y, UPRIGHT + (0 - UPRIGHT + 20) * turn, 1);
+        const sx = WALK_TO, sy = BOARD_TOP - 72; // body centre at take-off
+        const x = sx + (ENTRY.x - sx) * u;
+        const y = sy + (ENTRY.y - sy) * (u * u) - 170 * 4 * u * (1 - u) * (1 - u * 0.4);
+        const swap = clamp01(u / 0.05); // near-instant hand-over from standing to diving pose
+        placeStander(sx + (ENTRY.x - sx) * u, BOARD_TOP - (y + 72), 40 * u, 1 - swap);
+        placeDiver(x, y, -95 + 115 * smoother(clamp01(u * 1.1)), swap);
         if (u >= 0.93 && !splashAt) splashAt = { x: ENTRY.x - 20, t: t2 };
       }
 
