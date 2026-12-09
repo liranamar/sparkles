@@ -8,6 +8,10 @@
   const scene = document.getElementById("home-scene");
   if (!scene) return;
 
+  // the intro is the top of the page: start there on reload too
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+  window.scrollTo(0, 0);
+
   const vanes = [...scene.querySelectorAll(".vane")].map((el) => {
     const [hx, hy] = el.dataset.hub.split(" ").map(Number);
     return {
