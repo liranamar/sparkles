@@ -20,6 +20,8 @@
       speed: 360 / Number(el.dataset.turn), // slow windmill speed (deg/s)
       angle: 0,
       big: hx === 960,                      // the middle one bursts into the blue
+      gf: 1.6 + Math.random() * 1.4,        // gust rhythm, different per windmill
+      gp: Math.random() * Math.PI * 2,
     };
   });
   const blue = scene.querySelector(".home__blue");
@@ -59,7 +61,8 @@
   }
 
   // ---- diver: walks the board in the standing pose, then dives in the jump pose ----
-  const BOARD_TOP = 1014.7;           // top line of the board
+  const BOARD_LIFT = 40;              // board sits a bit higher than in Figma, clear of the waves
+  const BOARD_TOP = 1014.7 - BOARD_LIFT; // top line of the board
   const WALK_FROM = -60, WALK_TO = 615; // feet x; Figma stands her at 584, the board ends at 691
   const ENTRY = { x: 1005, y: 1135 }; // under the surface, past the Figma dive pose (946, 958)
   function placeStander(x, lift, rot, opacity) {
@@ -75,7 +78,7 @@
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduced) {
     finish();
-    board.setAttribute("transform", "translate(0 0)");
+    board.setAttribute("transform", `translate(0 ${-BOARD_LIFT})`);
     drawWater(1, 0);
     placeStander(584 + 38, 0, 0, 1); // standing on the board, as in Figma
     return;
@@ -113,7 +116,11 @@
     for (const v of vanes) {
       const local = t - v.delay;
       if (local <= 0) continue;
-      const speed = v.speed * Math.pow(MAX_SPEED / v.speed, ramp);
+      // wind isn't steady: each windmill gets its own gusts and lulls
+      const gust = 1
+        + 0.55 * Math.sin(local * v.gf + v.gp)
+        + 0.3 * Math.sin(local * v.gf * 2.7 + v.gp * 1.9);
+      const speed = Math.min(MAX_SPEED, v.speed * Math.max(0.25, gust) * Math.pow(MAX_SPEED / v.speed, ramp));
       v.angle = (v.angle + speed * Math.min(dt, local)) % 360;
 
       const show = easeOut(clamp01(local / APPEAR));
@@ -156,9 +163,9 @@
 
   // ---- part two, seconds after the screen turns blue ----
   // (title grows in at .45s and the sparks pop by ~2.5s — that part is CSS)
-  const BOARD_IN = 2.0, BOARD_DUR = 0.7;
-  const WATER_IN = 2.2, WATER_DUR = 0.9;
-  const WALK_IN = 2.6, WALK_DUR = 2.6;
+  const BOARD_IN = 2.6, BOARD_DUR = 0.7;   // once the last spark has popped
+  const WATER_IN = 3.0, WATER_DUR = 0.9;
+  const WALK_IN = 3.5, WALK_DUR = 2.6;
   const PAUSE = 0.9;     // hesitation at the end of the board
   const DIVE_DUR = 0.85;
   const SCROLL_AT = 0.5; // after the splash
@@ -177,7 +184,7 @@
 
       // board slides in from the left
       const bp = easeOut(clamp01((t2 - BOARD_IN) / BOARD_DUR));
-      board.setAttribute("transform", `translate(${(-760 * (1 - bp)).toFixed(1)} 0)`);
+      board.setAttribute("transform", `translate(${(-760 * (1 - bp)).toFixed(1)} ${-BOARD_LIFT})`);
 
       // water rises and keeps moving
       drawWater(easeOut(clamp01((t2 - WATER_IN) / WATER_DUR)), t2);
