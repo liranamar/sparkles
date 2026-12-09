@@ -1,7 +1,9 @@
 // Home intro (Figma: sparkles / home → home2).
 // Hills and poles are CSS. This drives the windmill vanes:
 //   appear on their poles → turn slowly → speed up a lot → break off the poles
-//   → the big one bursts and fills the screen with blue → "it starts with a spark".
+//   → the big one bursts and fills the screen with blue → "it starts with a spark"
+//   → the diving board slides in, the bottom turns to waves, the diver walks the
+//     board, dives in, and the page drops down to the work.
 (function () {
   const scene = document.getElementById("home-scene");
   if (!scene) return;
@@ -18,6 +20,10 @@
   });
   const blue = scene.querySelector(".home__blue");
   const vaneLayer = scene.querySelector(".home__vanes");
+  const board = scene.querySelector(".home__board");
+  const water = scene.querySelector(".home__water");
+  const diver = scene.querySelector(".home__diver");
+  const work = document.getElementById("work");
 
   const finish = () => {
     blue.style.opacity = 1;
@@ -25,8 +31,44 @@
     scene.classList.add("is-burst");
   };
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  // ---- water: the bottom of the blue turns into moving waves ----
+  const SURFACE = 1050; // Figma: just under the board
+  let splashAt = null;  // {x, t} once the diver hits the water
+  function drawWater(level, time) {
+    // level 0→1 raises the water from below the frame to SURFACE
+    const base = 1080 + 40 - (1080 + 40 - SURFACE) * level;
+    let d = `M0 1080 L0 ${base.toFixed(1)}`;
+    for (let x = 0; x <= 1920; x += 16) {
+      let y = base
+        + 7 * Math.sin(x / 95 - time * 2.2)
+        + 4 * Math.sin(x / 41 + time * 1.3);
+      if (splashAt) {
+        const k = time - splashAt.t;
+        const dist = Math.abs(x - splashAt.x);
+        // a ring of ripples running out from where the diver went in
+        y += 26 * Math.exp(-k * 1.8) * Math.exp(-((dist - k * 260) ** 2) / 9000) * Math.sin(dist / 30 - k * 9);
+      }
+      d += ` L${x} ${y.toFixed(1)}`;
+    }
+    water.setAttribute("d", d + " L1920 1080 Z");
+  }
+
+  // ---- diver: walks the board upright, then flips into the Figma dive pose ----
+  const UPRIGHT = -130;           // rotate the dive pose so the head is up
+  const FEET = 1015 - 56;         // centre height when standing on the board's top line
+  const WALK_FROM = -90, WALK_TO = 640;
+  const ENTRY = { x: 1005, y: 1135 }; // under the surface, past the Figma pose (946, 958)
+  function placeDiver(x, y, rot, opacity) {
+    diver.setAttribute("transform", `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)})`);
+    diver.setAttribute("opacity", opacity);
+  }
+
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) {
     finish();
+    board.setAttribute("transform", "translate(0 0)");
+    drawWater(1, 0);
+    placeDiver(946, 958, 0, 1); // as drawn in Figma
     return;
   }
 
@@ -96,9 +138,70 @@
     if (b >= 1 && !done) {
       done = true;
       finish();
+      afterBurst(now);
       return;
     }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
+
+  // ---- part two, seconds after the screen turns blue ----
+  // (title grows in at .45s and the sparks pop by ~2.5s — that part is CSS)
+  const BOARD_IN = 2.0, BOARD_DUR = 0.7;
+  const WATER_IN = 2.2, WATER_DUR = 0.9;
+  const WALK_IN = 2.6, WALK_DUR = 1.5;
+  const DIVE_DUR = 0.85;
+  const SCROLL_AT = 0.5; // after the splash
+  const STEP = 0.25;     // seconds per step
+
+  // don't yank the page if the visitor already scrolled or touched it
+  let userMoved = false;
+  const stop = () => { userMoved = true; };
+  ["wheel", "touchstart", "keydown"].forEach((e) => window.addEventListener(e, stop, { once: true, passive: true }));
+
+  function afterBurst(start) {
+    let t2 = 0, prev = start, scrolled = false;
+    function step(now) {
+      t2 += Math.min(0.05, (now - prev) / 1000);
+      prev = now;
+
+      // board slides in from the left
+      const bp = easeOut(clamp01((t2 - BOARD_IN) / BOARD_DUR));
+      board.setAttribute("transform", `translate(${(-760 * (1 - bp)).toFixed(1)} 0)`);
+
+      // water rises and keeps moving
+      drawWater(easeOut(clamp01((t2 - WATER_IN) / WATER_DUR)), t2);
+
+      // walk: little hops, rocking from foot to foot
+      const wt = t2 - WALK_IN;
+      const diveStart = WALK_DUR;
+      if (wt > 0 && wt <= diveStart) {
+        const p = wt / WALK_DUR;
+        const x = WALK_FROM + (WALK_TO - WALK_FROM) * p;
+        const phase = (wt / STEP) * Math.PI;
+        const hop = Math.abs(Math.sin(phase)) * 10;
+        placeDiver(x, FEET - hop, UPRIGHT + 7 * Math.sin(phase), 1);
+      } else if (wt > diveStart) {
+        // header: spring up off the end of the board, flip forward, go in head first
+        const u = clamp01((wt - diveStart) / DIVE_DUR);
+        const x = WALK_TO + (ENTRY.x - WALK_TO) * u;
+        const y = FEET + (ENTRY.y - FEET) * (u * u) - 190 * 4 * u * (1 - u) * (1 - u * 0.4);
+        const turn = smoother(clamp01(u * 1.15));
+        placeDiver(x, y, UPRIGHT + (0 - UPRIGHT + 20) * turn, 1);
+        if (u >= 0.93 && !splashAt) splashAt = { x: ENTRY.x - 20, t: t2 };
+      }
+
+      // then drop down to the work
+      if (splashAt && !scrolled && t2 - splashAt.t > SCROLL_AT) {
+        scrolled = true;
+        if (!userMoved && window.scrollY < 20 && work) {
+          work.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
+
+      // keep the waves alive for a while after the dive
+      if (!splashAt || t2 - splashAt.t < 6) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
 })();
